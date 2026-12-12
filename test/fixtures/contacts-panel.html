@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<!-- A stand-in for the Contacts side panel, which Gmail shows in an iframe
+     from https://contacts.google.com/u/0/widget/companion. Like the real
+     one, its page is transparent, showing the white of Gmail's side panel
+     behind it, with dark text. Only its tab bar has a background. -->
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>Contacts</title>
+    <style>
+      html, body { height: 100%; }
+      body { margin: 0; color: rgba(0, 0, 0, 0.87); font: 14px sans-serif; }
+      .tabs { padding: 12px 16px; background: #ffffff; }
+      .list { padding: 16px; }
+      #panel-photo { display: block; width: 48px; height: 48px; }
+    </style>
+  </head>
+  <body>
+    <h2>Contacts</h2>
+    <div class="tabs">In this thread · Contacts</div>
+    <div class="list">
+      <div>Newsletter Team</div>
+      <div>newsletter@example.com</div>
+      <img id="panel-photo" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Crect width='48' height='48' fill='%23e53935'/%3E%3C/svg%3E">
+    </div>
+  </body>
+</html>

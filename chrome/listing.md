@@ -21,11 +21,11 @@ Gmail on the web stays bright white even after the rest of your computer has swi
 
 HOW IT WORKS
 
-The extension inverts Gmail's colours, then inverts images in emails, profile pictures and label colours back so they keep their real colours. Emails designed with a dark background, and pictures emails use as a background, keep their original colours, and Gmail's account menu, Google apps menu and contact cards are darkened too. With a picture theme, only the message list, the open email and compose windows are darkened. Themes that are already dark are left alone, except that with Gmail's own Dark theme the open email and compose windows, which Gmail keeps white, are darkened too.
+The extension inverts Gmail's colours, then inverts images in emails, profile pictures and label colours back so they keep their real colours. Emails designed with a dark background, and pictures emails use as a background, keep their original colours, and Gmail's account menu, Google apps menu and contact cards are darkened too. With a picture theme, only the message list, the open email and compose windows are darkened. Themes that are already dark are left alone, except that with Gmail's own Dark theme the open email, compose windows and side panels such as Contacts, which Gmail keeps white, are darkened too.
 
 PRIVACY
 
-It only runs on Gmail (mail.google.com) and on the account menu, apps menu and contact cards Gmail shows from ogs.google.com and contacts.google.com. It makes no network requests and collects no data.
+It only runs on Gmail (mail.google.com) and on the account menu, apps menu, contact cards and Contacts side panel Gmail shows from ogs.google.com and contacts.google.com. It makes no network requests and collects no data.
 
 CREDITS
 
@@ -61,7 +61,7 @@ Makes Gmail follow the system's light or dark theme, by darkening Gmail when the
 **Host permission justification** (for the content scripts' sites):
 
 ```text
-mail.google.com is where the extension darkens Gmail. ogs.google.com and contacts.google.com serve the account menu, Google apps menu and contact cards that Gmail embeds, which the extension darkens to match. It only changes how these pages look.
+mail.google.com is where the extension darkens Gmail. ogs.google.com and contacts.google.com serve the account menu, Google apps menu, contact cards and Contacts side panel that Gmail embeds, which the extension darkens to match. It only changes how these pages look.
 ```
 
 **Remote code:** No, I am not using remote code.

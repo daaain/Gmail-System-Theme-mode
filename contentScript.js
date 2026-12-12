@@ -7,7 +7,8 @@
 //   toolbar, the message list and the open email, and the compose windows
 //   floating over the picture;
 // - plain dark themes: already dark, so leave them untouched, except for
-//   the light panel an open email is shown on and light compose windows;
+//   the light panel an open email is shown on, light compose windows and
+//   the light side panels around iframes such as Contacts;
 // - picture themes with dark panels: already dark, so leave them untouched.
 //
 // Gmail's account and apps menus and the contact card shown when hovering
@@ -204,6 +205,24 @@ function lightPanel(container, maxDepth = 5) {
   return null;
 }
 
+// Side panels such as Contacts are iframes from other Google sites with a
+// transparent page, so the light background behind them is Gmail's. Inverting
+// it inverts the iframe back too (see STYLES), which then darkens itself, as
+// it does when the whole page is inverted. Never the part holding the main
+// area, though: that would invert the whole of Gmail.
+function lightFrameContainers(mainArea) {
+  return [...document.querySelectorAll(GOOGLE_FRAMES)]
+    .filter((frame) => frame.getClientRects().length > 0)
+    .map((frame) => {
+      let element = frame.parentElement;
+      while (element && element !== document.body && !hasLightBackground(element)) {
+        element = element.parentElement;
+      }
+      return element === document.body ? null : element;
+    })
+    .filter((container) => container && !(mainArea && container.contains(mainArea)));
+}
+
 // Returns the elements to invert, none to leave Gmail as it is.
 function elementsToInvert() {
   if (!systemIsDark) return new Set();
@@ -213,7 +232,7 @@ function elementsToInvert() {
     const panel = mainArea ? lightPanel(mainArea) : null;
     // Invert the whole compose window, so its light header is darkened too.
     const lightComposeWindows = composeWindowsOutside(panel).filter((composeWindow) => lightPanel(composeWindow));
-    return new Set([panel, ...lightComposeWindows].filter(Boolean));
+    return new Set([panel, ...lightComposeWindows, ...lightFrameContainers(mainArea)].filter(Boolean));
   }
   if (hasLightText(mainArea ?? document.body)) return new Set();
   const panel = mainArea ? contentPanel(mainArea) : null;

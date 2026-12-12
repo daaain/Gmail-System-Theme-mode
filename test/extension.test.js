@@ -55,7 +55,9 @@ async function launch(browserName, extensionDir, scheme) {
 }
 
 // Iframes Gmail embeds from other Google sites, answered with these fixtures.
+// The first matching prefix wins.
 const FRAME_FIXTURES = {
+  'https://contacts.google.com/u/0/widget/companion': 'contacts-panel.html',
   'https://contacts.google.com/': 'contact-card.html',
 };
 
@@ -326,6 +328,31 @@ for (const browserName of browsers) {
         const photo = await centreOf(card, '#card-photo');
         const [r, g, b] = await pixelInFrame(photo.x, photo.y);
         assert.ok(r > 150 && g < 100 && b < 100, `card photo should stay red, got rgb(${[r, g, b]})`);
+      });
+    });
+
+    describe('system theme: dark, Gmail theme: plain dark, Contacts side panel', () => {
+      let browser, page, panel;
+      before(async () => {
+        browser = await launch(browserName, extensionDir, 'dark');
+        page = await openFakeGmail(browser, 'dark', 'gmail-dark-theme-contacts.html');
+        await settle();
+        panel = await (await page.$('#contacts-panel')).contentFrame();
+      });
+      after(() => browser?.close());
+
+      it('renders the panel dark', async () => {
+        assert.equal(await rootFilter(page), 'none');
+        const frame = await page.$eval('#contacts-panel', (el) => el.getBoundingClientRect().toJSON());
+        const pixel = await pixelAt(page, frame.x + frame.width - 20, frame.y + frame.height - 20);
+        assert.ok(brightness(pixel) < 40, `Contacts panel should be dark, got rgb(${pixel})`);
+      });
+
+      it('keeps images in the panel in their original colours', async () => {
+        const frame = await page.$eval('#contacts-panel', (el) => el.getBoundingClientRect().toJSON());
+        const photo = await centreOf(panel, '#panel-photo');
+        const [r, g, b] = await pixelAt(page, frame.x + photo.x, frame.y + photo.y);
+        assert.ok(r > 150 && g < 100 && b < 100, `panel photo should stay red, got rgb(${[r, g, b]})`);
       });
     });
 
