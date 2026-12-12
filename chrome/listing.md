@@ -40,9 +40,11 @@ This extension is not made, endorsed or supported by Google. Gmail is a trademar
 
 **Store icon:** `images/icon128.png`
 
-**Screenshots:** at least one, 1280x800. `npm run screenshots` renders
-some from the test pages into `web-ext-artifacts/screenshots/`, but
-screenshots of the real Gmail look better.
+**Screenshots:** the files in `screenshots/`, in order. They are 1280x800
+without transparency, as the store requires, and show the real Gmail:
+light mode, the same view in dark mode, and a picture theme.
+`npm run screenshots` renders stand-ins from the test pages into
+`web-ext-artifacts/screenshots/`.
 
 **Homepage URL:** https://github.com/daaain/Gmail-System-Theme-mode
 

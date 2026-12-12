@@ -78,7 +78,7 @@ The first version has to be uploaded by hand, as the Chrome Web Store API can on
 
 2 - `npm run build:chrome` creates `web-ext-artifacts/auto-dark-mode-for-gmail-chrome.zip`. Upload it in the developer dashboard
 
-3 - Fill in the Store listing tab with the text in `chrome/listing.md`. `npm run screenshots` renders 1280x800 screenshots of the fake Gmail pages into `web-ext-artifacts/screenshots/` (screenshots of the real Gmail will look better)
+3 - Fill in the Store listing tab with the text in `chrome/listing.md`, and upload the screenshots in `screenshots/`
 
 4 - Fill in the Privacy tab, also from `chrome/listing.md`
 
