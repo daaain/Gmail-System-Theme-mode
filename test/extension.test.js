@@ -277,6 +277,15 @@ for (const browserName of browsers) {
         await assertStaysRed(page, '#dark-photo');
       });
 
+      it('keeps background pictures in their original colours', async () => {
+        const { x, y } = await page.$eval('#picture-part', (el) => {
+          const box = el.getBoundingClientRect();
+          return { x: box.right - 10, y: box.top + 10 };
+        });
+        const [r, g, b] = await pixelAt(page, x, y);
+        assert.ok(r > 150 && g < 100 && b < 100, `background picture should stay red, got rgb(${[r, g, b]})`);
+      });
+
       it('still darkens the parts with a light background', async () => {
         const { x, y } = await centreOf(page, '#light-part');
         const pixel = await pixelAt(page, x + 150, y);

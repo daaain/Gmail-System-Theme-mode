@@ -220,14 +220,20 @@ function elementsToInvert() {
   return new Set([panel, ...composeWindowsOutside(panel)].filter(Boolean));
 }
 
-// Marks the outermost dark parts of an email, e.g. a newsletter designed
-// with a dark background, so they are not inverted to light.
-function markDarkParts(element) {
-  if (hasDarkBackground(element)) {
+function hasBackgroundPicture(element) {
+  return getComputedStyle(element).backgroundImage.includes("url(");
+}
+
+// Marks the outermost parts of an email that keep their original colours:
+// dark parts, e.g. a newsletter designed with a dark background, so they
+// are not inverted to light, and pictures used as a background, e.g. to put
+// a heading over a photo, which would otherwise look like a negative.
+function markOriginalParts(element) {
+  if (hasDarkBackground(element) || hasBackgroundPicture(element)) {
     element.classList.add(ORIGINAL_CLASS);
     return;
   }
-  for (const child of element.children) markDarkParts(child);
+  for (const child of element.children) markOriginalParts(child);
 }
 
 // Checks each email body once, and again only if its content changes, as
@@ -237,7 +243,7 @@ function keepDarkEmailsOriginal() {
     const size = String(body.getElementsByTagName("*").length);
     if (body.getAttribute(CHECKED_ATTRIBUTE) === size) continue;
     body.setAttribute(CHECKED_ATTRIBUTE, size);
-    markDarkParts(body);
+    markOriginalParts(body);
   }
 }
 

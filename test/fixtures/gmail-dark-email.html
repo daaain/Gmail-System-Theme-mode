@@ -13,6 +13,8 @@
       #dark-part td { height: 120px; padding: 0 16px; }
       #dark-photo { display: block; width: 40px; height: 40px; }
       #light-part { width: 400px; height: 80px; background: #ffffff; }
+      #picture-part { width: 400px; }
+      #picture-part td { height: 80px; padding: 0 16px; }
     </style>
   </head>
   <body>
@@ -28,6 +30,10 @@
           </tr>
         </table>
         <div id="light-part">Part with a white background</div>
+        <!-- Emails often put text over a picture by making it a background. -->
+        <table id="picture-part" cellspacing="0" style="background: #ffffff url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Crect width='40' height='40' fill='%23e53935'/%3E%3C/svg%3E&quot;) center / cover no-repeat">
+          <tr><td>Text over a picture</td></tr>
+        </table>
       </div>
     </main>
   </body>
