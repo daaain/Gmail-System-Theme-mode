@@ -25,6 +25,10 @@ const EMAIL_BODY = ".a3s";
 // The body of each message being written, in a compose window or a reply.
 const COMPOSE_BODY = '[g_editable="true"]';
 const GMAIL_ORIGIN = "https://mail.google.com";
+// Sites darkened when opened on their own, and whose iframes from other
+// Google sites are darkened too. Google Contacts is a bonus: it has no dark
+// theme either, and the extension already runs on it for Gmail.
+const HOST_ORIGINS = [GMAIL_ORIGIN, "https://contacts.google.com"];
 const GOOGLE_FRAMES =
   'iframe:is([name="account"], [name="app"], [src*="//ogs.google.com/"], [src*="//contacts.google.com/"])';
 const MESSAGE_TYPE = "gmail-system-theme-mode";
@@ -303,23 +307,25 @@ function queueResync() {
   });
 }
 
-// The menus and contact card also exist outside Gmail, e.g. on other Google
-// sites or when opened on their own, so only darken them inside Gmail.
-// Firefox has no ancestorOrigins, but the frame's referrer is Gmail.
-function isGmailOrFramedByGmail() {
+// Older Firefox has no ancestorOrigins, but the frame's referrer is its
+// parent.
+const parentOrigin = isFramed
+  ? (location.ancestorOrigins?.[0] ?? (document.referrer && new URL(document.referrer).origin))
+  : null;
+
+// The menus and cards also exist on other Google sites, so only darken them
+// inside Gmail or Google Contacts.
+function isHostOrFramedByHost() {
   if (location.origin === GMAIL_ORIGIN) return true;
-  if (!isFramed) return false;
-  const parentOrigin =
-    location.ancestorOrigins?.[0] ?? (document.referrer && new URL(document.referrer).origin);
-  return parentOrigin === GMAIL_ORIGIN;
+  return HOST_ORIGINS.includes(isFramed ? parentOrigin : location.origin);
 }
 
 function themeMessage() {
   return { type: MESSAGE_TYPE, systemIsDark };
 }
 
-// In Gmail: answer iframes asking for the system theme, and tell them when
-// it changes.
+// In Gmail or Google Contacts: answer iframes asking for the system theme,
+// and tell them when it changes.
 function listenForFrames() {
   window.addEventListener("message", (event) => {
     if (event.data?.type === MESSAGE_TYPE && event.data.ask) {
@@ -333,20 +339,20 @@ function listenForFrames() {
   });
 }
 
-// In an iframe: ask Gmail for the system theme and follow what it says.
-function followGmailTheme() {
+// In an iframe: ask the page for the system theme and follow what it says.
+function followParentTheme() {
   window.addEventListener("message", (event) => {
-    if (event.origin !== GMAIL_ORIGIN || event.data?.type !== MESSAGE_TYPE) return;
+    if (event.origin !== parentOrigin || event.data?.type !== MESSAGE_TYPE) return;
     if (typeof event.data.systemIsDark !== "boolean") return;
     systemIsDark = event.data.systemIsDark;
     sync();
   });
-  window.parent.postMessage({ type: MESSAGE_TYPE, ask: true }, GMAIL_ORIGIN);
+  window.parent.postMessage({ type: MESSAGE_TYPE, ask: true }, parentOrigin);
 }
 
-if (isGmailOrFramedByGmail()) {
+if (isHostOrFramedByHost()) {
   if (isFramed) {
-    followGmailTheme();
+    followParentTheme();
   } else {
     // Before listenForFrames, so iframes are told the new theme.
     darkSchemeQuery.addEventListener("change", (event) => {

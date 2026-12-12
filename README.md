@@ -4,7 +4,7 @@ A fork of [bernardolob/Gmail-System-Theme-mode](https://github.com/bernardolob/G
 
 Description:
 This is a browser extension for Chrome (and other Chromium browsers) and Firefox that makes Gmail turn dark mode or light mode depending on your browser system theme.
-i.e. When your browser is on dark mode, your Gmail page turns to dark mode. Otherwise, if your browser is on light mode, the dark mode is disabled and your Gmail page returns to default theme mode.
+i.e. When your browser is on dark mode, your Gmail page turns to dark mode. Otherwise, if your browser is on light mode, the dark mode is disabled and your Gmail page returns to default theme mode. As a bonus, Google Contacts follows your theme too.
 
 Setup Instructions (Chrome, Edge, Brave and other Chromium browsers):
 

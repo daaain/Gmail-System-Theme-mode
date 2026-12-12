@@ -18,6 +18,7 @@ Gmail on the web stays bright white even after the rest of your computer has swi
 • Dark mode on: Gmail turns dark.
 • Light mode on: Gmail goes back to its normal look.
 • Switches as soon as your system theme changes, no reload needed.
+• Bonus: Google Contacts follows your system theme too.
 
 HOW IT WORKS
 
@@ -25,7 +26,7 @@ The extension inverts Gmail's colours, then inverts images in emails, profile pi
 
 PRIVACY
 
-It only runs on Gmail (mail.google.com) and on the account menu, apps menu, contact cards and Contacts side panel Gmail shows from ogs.google.com and contacts.google.com. It makes no network requests and collects no data.
+It only runs on Gmail (mail.google.com), on Google Contacts (contacts.google.com), and on the account menu, apps menu, contact cards and Contacts side panel they show from ogs.google.com and contacts.google.com. It makes no network requests and collects no data.
 
 CREDITS
 
@@ -55,13 +56,13 @@ light mode, the same view in dark mode, and a picture theme.
 **Single purpose:**
 
 ```text
-Makes Gmail follow the system's light or dark theme, by darkening Gmail when the system is in dark mode.
+Makes Gmail (and, as a bonus, Google Contacts) follow the system's light or dark theme, by darkening them when the system is in dark mode.
 ```
 
 **Host permission justification** (for the content scripts' sites):
 
 ```text
-mail.google.com is where the extension darkens Gmail. ogs.google.com and contacts.google.com serve the account menu, Google apps menu, contact cards and Contacts side panel that Gmail embeds, which the extension darkens to match. It only changes how these pages look.
+mail.google.com is where the extension darkens Gmail, and contacts.google.com is Google Contacts, which it darkens too. ogs.google.com and contacts.google.com also serve the account menu, Google apps menu, contact cards and Contacts side panel that Gmail and Contacts embed, which the extension darkens to match. It only changes how these pages look.
 ```
 
 **Remote code:** No, I am not using remote code.

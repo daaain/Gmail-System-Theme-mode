@@ -59,24 +59,28 @@ async function launch(browserName, extensionDir, scheme) {
 const FRAME_FIXTURES = {
   'https://contacts.google.com/u/0/widget/companion': 'contacts-panel.html',
   'https://contacts.google.com/': 'contact-card.html',
+  'https://ogs.google.com/': 'account-menu.html',
 };
 
-async function openFakeGmail(browser, scheme, fixtureName = 'gmail.html') {
+// Serves the fixture at url, Gmail by default, and the frame fixtures for
+// the iframes in it.
+async function openFakeGmail(browser, scheme, fixtureName = 'gmail.html', url = GMAIL_URL) {
   const fixture = readFixture(fixtureName);
   const page = await browser.newPage();
   await page.setViewport({ width: 800, height: 600 });
   await page.setRequestInterception(true);
   page.on('request', (request) => {
+    const isPage = request.url().split('#')[0] === url.split('#')[0];
     const frameFixture = Object.entries(FRAME_FIXTURES).find(([prefix]) =>
       request.url().startsWith(prefix),
     )?.[1];
-    const body = frameFixture ? readFixture(frameFixture) : fixture;
+    const body = !isPage && frameFixture ? readFixture(frameFixture) : fixture;
     request.respond({ status: 200, contentType: 'text/html', body });
   });
   if (browser.protocol === 'cdp') {
     await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: scheme }]);
   }
-  await page.goto(GMAIL_URL);
+  await page.goto(url);
   return page;
 }
 
@@ -418,6 +422,45 @@ for (const browserName of browsers) {
 
       it('keeps images in the compose window in their original colours', async () => {
         await assertStaysRed(page, '#signature');
+      });
+    });
+
+    describe('system theme: dark, Google Contacts opened on its own', () => {
+      let browser, page, menu;
+      before(async () => {
+        browser = await launch(browserName, extensionDir, 'dark');
+        page = await openFakeGmail(browser, 'dark', 'contacts.html', 'https://contacts.google.com/u/0/');
+        await waitForDarkStyle(page, true);
+        menu = await (await page.$('#account-menu')).contentFrame();
+        await menu.waitForFunction(() => !!document.getElementById('dark-mode-style'), {
+          timeout: 5000,
+        });
+      });
+      after(() => browser?.close());
+
+      const pixelInMenu = async (x, y) => {
+        const frame = await page.$eval('#account-menu', (el) => el.getBoundingClientRect().toJSON());
+        return pixelAt(page, frame.x + x, frame.y + y);
+      };
+
+      it('renders the page dark', async () => {
+        const pixel = await pixelAt(page, 700, 100);
+        assert.ok(brightness(pixel) < 40, `Contacts should be dark, got rgb(${pixel})`);
+      });
+
+      it('keeps images in their original colours', async () => {
+        await assertStaysRed(page, '#photo');
+      });
+
+      it('renders the account menu dark', async () => {
+        const pixel = await pixelInMenu(330, 60);
+        assert.ok(brightness(pixel) < 40, `account menu should be dark, got rgb(${pixel})`);
+      });
+
+      it('keeps the photo in the account menu in its original colours', async () => {
+        const photo = await centreOf(menu, '#menu-photo');
+        const [r, g, b] = await pixelInMenu(photo.x, photo.y);
+        assert.ok(r > 150 && g < 100 && b < 100, `menu photo should stay red, got rgb(${[r, g, b]})`);
       });
     });
 
