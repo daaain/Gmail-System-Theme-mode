@@ -6,7 +6,9 @@
 //   drawn on top of it) alone, and invert only the content panel holding the
 //   toolbar, the message list and the open email, and the compose windows
 //   floating over the picture;
-// - dark themes, plain or picture: already dark, so leave them untouched.
+// - plain dark themes: already dark, so leave them untouched, except for
+//   the light panel an open email is shown on and light compose windows;
+// - picture themes with dark panels: already dark, so leave them untouched.
 //
 // Gmail's account and apps menus and the contact card shown when hovering
 // over a sender are iframes from other Google sites. Inverting Gmail would
@@ -159,20 +161,63 @@ function composeWindowsOutside(panel) {
     .filter((composeWindow) => composeWindow && !panel?.contains(composeWindow));
 }
 
+// Null for translucent backgrounds, which show what is behind them.
+function backgroundLuminance(element) {
+  const colour = getComputedStyle(element).backgroundColor;
+  const alpha = Number(colour.match(/[\d.]+/g)?.[3] ?? 1);
+  return alpha > 0.5 ? luminance(colour) : null;
+}
+
+function hasDarkBackground(element) {
+  return (backgroundLuminance(element) ?? 1) < 0.35;
+}
+
+function hasLightBackground(element) {
+  return (backgroundLuminance(element) ?? 0) > 0.65;
+}
+
+// Without a picture, the page background tells whether the theme is dark.
+// Text would not: Gmail's Dark theme shows an open email on a light panel,
+// with dark text. The pages of the menu and card iframes are transparent,
+// so for them go by the text colour.
+function isDarkPlainTheme(mainArea) {
+  const pageLuminance = backgroundLuminance(document.body);
+  if (pageLuminance === null) return hasLightText(mainArea ?? document.body);
+  return pageLuminance < 0.35;
+}
+
+// Dark themes still show an open email, and compose windows, on a light
+// panel: the outermost element with a light background covering most of
+// the container. Hidden and wrapper elements can be 0px, so only stop at a
+// shallow depth.
+function lightPanel(container, maxDepth = 5) {
+  const { width, height } = container.getBoundingClientRect();
+  const minArea = width * height * 0.5;
+  let level = [container];
+  for (let depth = 0; depth <= maxDepth && level.length > 0; depth++) {
+    for (const element of level) {
+      const box = element.getBoundingClientRect();
+      if (box.width * box.height >= minArea && hasLightBackground(element)) return element;
+    }
+    level = level.flatMap((element) => [...element.children]);
+  }
+  return null;
+}
+
 // Returns the elements to invert, none to leave Gmail as it is.
 function elementsToInvert() {
   if (!systemIsDark) return new Set();
   const mainArea = visibleMainArea();
+  if (!hasThemePicture()) {
+    if (!isDarkPlainTheme(mainArea)) return new Set([document.documentElement]);
+    const panel = mainArea ? lightPanel(mainArea) : null;
+    // Invert the whole compose window, so its light header is darkened too.
+    const lightComposeWindows = composeWindowsOutside(panel).filter((composeWindow) => lightPanel(composeWindow));
+    return new Set([panel, ...lightComposeWindows].filter(Boolean));
+  }
   if (hasLightText(mainArea ?? document.body)) return new Set();
-  if (!hasThemePicture()) return new Set([document.documentElement]);
   const panel = mainArea ? contentPanel(mainArea) : null;
   return new Set([panel, ...composeWindowsOutside(panel)].filter(Boolean));
-}
-
-function hasDarkBackground(element) {
-  const colour = getComputedStyle(element).backgroundColor;
-  const alpha = Number(colour.match(/[\d.]+/g)?.[3] ?? 1);
-  return alpha > 0.5 && (luminance(colour) ?? 1) < 0.35;
 }
 
 // Marks the outermost dark parts of an email, e.g. a newsletter designed

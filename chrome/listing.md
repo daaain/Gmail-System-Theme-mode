@@ -21,7 +21,7 @@ Gmail on the web stays bright white even after the rest of your computer has swi
 
 HOW IT WORKS
 
-The extension inverts Gmail's colours, then inverts images in emails, profile pictures and label colours back so they keep their real colours. Emails designed with a dark background keep their original colours, and Gmail's account menu, Google apps menu and contact cards are darkened too. With a picture theme, only the message list, the open email and compose windows are darkened. Themes that are already dark, including Gmail's own Dark theme, are left alone.
+The extension inverts Gmail's colours, then inverts images in emails, profile pictures and label colours back so they keep their real colours. Emails designed with a dark background keep their original colours, and Gmail's account menu, Google apps menu and contact cards are darkened too. With a picture theme, only the message list, the open email and compose windows are darkened. Themes that are already dark are left alone, except that with Gmail's own Dark theme the open email and compose windows, which Gmail keeps white, are darkened too.
 
 PRIVACY
 

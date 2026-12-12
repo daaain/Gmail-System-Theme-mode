@@ -343,6 +343,48 @@ for (const browserName of browsers) {
       });
     }
 
+    describe('system theme: dark, Gmail theme: plain dark, with an email open', () => {
+      let browser, page;
+      before(async () => {
+        browser = await launch(browserName, extensionDir, 'dark');
+        page = await openFakeGmail(browser, 'dark', 'gmail-dark-theme-email.html');
+        await waitForDarkStyle(page, true);
+      });
+      after(() => browser?.close());
+
+      it('leaves the sidebar and the toolbar dark', async () => {
+        assert.equal(await rootFilter(page), 'none');
+        for (const [name, x, y] of [['sidebar', 100, 300], ['toolbar', 700, 24]]) {
+          const pixel = await pixelAt(page, x, y);
+          assert.ok(brightness(pixel) < 60, `${name} should stay dark, got rgb(${pixel})`);
+        }
+      });
+
+      it('renders the light panel holding the email dark', async () => {
+        const pixel = await pixelAt(page, 700, 500);
+        assert.ok(brightness(pixel) < 40, `email panel should be dark, got rgb(${pixel})`);
+      });
+
+      it('keeps images in the email in their original colours', async () => {
+        await assertStaysRed(page, '#photo');
+      });
+
+      it('renders the light compose window dark', async () => {
+        for (const selector of ['.compose-header', '.compose-body']) {
+          const { x, y } = await page.$eval(selector, (el) => {
+            const box = el.getBoundingClientRect();
+            return { x: box.right - 20, y: box.bottom - 10 };
+          });
+          const pixel = await pixelAt(page, x, y);
+          assert.ok(brightness(pixel) < 60, `${selector} should be dark, got rgb(${pixel})`);
+        }
+      });
+
+      it('keeps images in the compose window in their original colours', async () => {
+        await assertStaysRed(page, '#signature');
+      });
+    });
+
     // Switching the colour scheme of a running browser is only scriptable over
     // CDP, so this one is Chrome only. The code path is the same in Firefox.
     if (browserName === 'chrome') {
