@@ -4,7 +4,7 @@ A fork of [bernardolob/Gmail-System-Theme-mode](https://github.com/bernardolob/G
 
 Description:
 This is a browser extension for Chrome (and other Chromium browsers) and Firefox that makes Gmail turn dark mode or light mode depending on your browser system theme.
-i.e. When your browser is on dark mode, your Gmail page turns to dark mode. Otherwise, if your browser is on light mode, the dark mode is disabled and your Gmail page returns to default theme mode.
+i.e. When your browser is on dark mode, your Gmail page turns to dark mode. Otherwise, if your browser is on light mode, the dark mode is disabled and your Gmail page returns to default theme mode. As a bonus, Google Contacts follows your theme too.
 
 Setup Instructions (Chrome, Edge, Brave and other Chromium browsers):
 
@@ -70,11 +70,39 @@ Releasing on addons.mozilla.org:
 
 3 - `npm run amo:listing` uploads the listing icon, which `web-ext` can't do. It also updates the listing text, so after editing only `amo/metadata.json` you can run it without releasing a new version
 
+Releasing on the Chrome Web Store:
+
+The first version has to be uploaded by hand, as the Chrome Web Store API can only update existing items:
+
+1 - Register at https://chrome.google.com/webstore/devconsole (one-off fee, 2-step verification required)
+
+2 - `npm run build:chrome` creates `web-ext-artifacts/auto-dark-mode-for-gmail-chrome.zip`. Upload it in the developer dashboard
+
+3 - Fill in the Store listing tab with the text in `chrome/listing.md`, and upload the screenshots in `screenshots/`
+
+4 - Fill in the Privacy tab, also from `chrome/listing.md`
+
+5 - Submit for review
+
+To release later versions from the command line:
+
+1 - Create OAuth credentials for the Chrome Web Store API, following https://github.com/fregante/chrome-webstore-upload-keys, and set them in your shell together with the extension's ID and your publisher ID (both shown in the developer dashboard):
+
+```sh
+export CLIENT_ID='...'
+export CLIENT_SECRET='...'
+export REFRESH_TOKEN='...'
+export PUBLISHER_ID='...'
+export EXTENSION_ID='...'
+```
+
+2 - Increase `version` in `manifest.json`, then run `npm run publish:chrome`. It builds the zip, uploads it and submits it for review
+
 
 Disclaimers:
 - This extension works by inverting colors. Images in emails, profile images and label colors are inverted back, so they keep their original colors.
-- With a picture theme, the picture and the sidebar are left alone and only the message list and the open email are darkened.
-- Themes that are already dark (Gmail's own Dark theme, or a picture theme with dark panels) are left untouched.
+- With a picture theme, the picture and the sidebar are left alone and only the message list, the open email and compose windows are darkened.
+- Themes that are already dark (Gmail's own Dark theme, or a picture theme with dark panels) are left untouched, except that the open email, compose windows and side panels such as Contacts, which Gmail's Dark theme keeps white, are darkened.
 
 License: MIT, see `LICENSE`. Not affiliated with Google; Gmail is a trademark of Google LLC.
 

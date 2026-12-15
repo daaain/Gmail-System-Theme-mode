@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<!-- Fake Google Contacts, opened on its own at contacts.google.com rather
+     than inside Gmail. It is light, like the real one, and its account menu
+     is an iframe from ogs.google.com, served with
+     test/fixtures/account-menu.html. -->
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>Contacts</title>
+    <style>
+      html, body { height: 100%; }
+      body { margin: 0; background: #f8fafd; color: #1f1f1f; font: 14px sans-serif; }
+      main { margin: 16px; padding: 16px; background: #ffffff; }
+      #photo { display: block; width: 40px; height: 40px; }
+      #account-menu { position: absolute; top: 300px; left: 100px; width: 360px; height: 120px; border: 0; }
+    </style>
+  </head>
+  <body>
+    <main role="main">
+      <h2>Contacts</h2>
+      <div>No contacts yet</div>
+      <img id="photo" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Crect width='40' height='40' fill='%23e53935'/%3E%3C/svg%3E">
+    </main>
+    <iframe id="account-menu" name="account" style="color-scheme: light" src="https://ogs.google.com/u/0/widget/account?origin=https%3A%2F%2Fcontacts.google.com"></iframe>
+  </body>
+</html>

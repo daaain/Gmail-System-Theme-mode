@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<!-- Fake Gmail using Gmail's own "Dark" theme, with the Contacts side panel
+     open on the right. The panel is an iframe from contacts.google.com,
+     served with test/fixtures/contacts-panel.html. Its page is transparent:
+     the white comes from Gmail's side panel around it, which Gmail's Dark
+     theme keeps white. -->
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>Inbox - Fake Gmail</title>
+    <style>
+      html, body { height: 100%; }
+      body { margin: 0; display: flex; background: #111111; color: #e8eaed; font: 14px sans-serif; }
+      [role="main"] { flex: 1; }
+      .row { padding: 8px 16px; }
+      .side-panel { width: 320px; background: #ffffff; }
+      #contacts-panel { display: block; width: 100%; height: 100%; border: 0; }
+    </style>
+  </head>
+  <body>
+    <div role="main">
+      <div class="row">Your weekly newsletter</div>
+      <div class="row">Meeting notes</div>
+    </div>
+    <div class="side-panel">
+      <iframe id="contacts-panel" src="https://contacts.google.com/u/0/widget/companion?origin=https%3A%2F%2Fmail.google.com"></iframe>
+    </div>
+  </body>
+</html>

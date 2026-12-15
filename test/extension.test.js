@@ -55,26 +55,32 @@ async function launch(browserName, extensionDir, scheme) {
 }
 
 // Iframes Gmail embeds from other Google sites, answered with these fixtures.
+// The first matching prefix wins.
 const FRAME_FIXTURES = {
+  'https://contacts.google.com/u/0/widget/companion': 'contacts-panel.html',
   'https://contacts.google.com/': 'contact-card.html',
+  'https://ogs.google.com/': 'account-menu.html',
 };
 
-async function openFakeGmail(browser, scheme, fixtureName = 'gmail.html') {
+// Serves the fixture at url, Gmail by default, and the frame fixtures for
+// the iframes in it.
+async function openFakeGmail(browser, scheme, fixtureName = 'gmail.html', url = GMAIL_URL) {
   const fixture = readFixture(fixtureName);
   const page = await browser.newPage();
   await page.setViewport({ width: 800, height: 600 });
   await page.setRequestInterception(true);
   page.on('request', (request) => {
+    const isPage = request.url().split('#')[0] === url.split('#')[0];
     const frameFixture = Object.entries(FRAME_FIXTURES).find(([prefix]) =>
       request.url().startsWith(prefix),
     )?.[1];
-    const body = frameFixture ? readFixture(frameFixture) : fixture;
+    const body = !isPage && frameFixture ? readFixture(frameFixture) : fixture;
     request.respond({ status: 200, contentType: 'text/html', body });
   });
   if (browser.protocol === 'cdp') {
     await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: scheme }]);
   }
-  await page.goto(GMAIL_URL);
+  await page.goto(url);
   return page;
 }
 
@@ -223,6 +229,33 @@ for (const browserName of browsers) {
         });
         assert.match(inverted, /invert/);
       });
+
+      it('renders the compose window dark', async () => {
+        for (const selector of ['.compose-header', '.compose-body']) {
+          const { x, y } = await page.$eval(selector, (el) => {
+            const box = el.getBoundingClientRect();
+            return { x: box.right - 20, y: box.bottom - 10 };
+          });
+          const pixel = await pixelAt(page, x, y);
+          assert.ok(brightness(pixel) < 60, `${selector} should be dark, got rgb(${pixel})`);
+        }
+      });
+
+      it('keeps images in the compose window in their original colours', async () => {
+        await assertStaysRed(page, '#signature');
+      });
+
+      it('darkens a newly opened compose window before it is shown', async () => {
+        const inverted = await page.evaluate(async () => {
+          const compose = document.querySelector('.compose').cloneNode(true);
+          compose.className = 'compose';
+          document.querySelector('.compose-dock').append(compose);
+          await Promise.resolve();
+          await new Promise((resolve) => requestAnimationFrame(resolve));
+          return getComputedStyle(compose).filter;
+        });
+        assert.match(inverted, /invert/);
+      });
     });
 
     describe('system theme: dark, email designed with a dark background', () => {
@@ -248,6 +281,15 @@ for (const browserName of browsers) {
 
       it('keeps images in the dark part in their original colours', async () => {
         await assertStaysRed(page, '#dark-photo');
+      });
+
+      it('keeps background pictures in their original colours', async () => {
+        const { x, y } = await page.$eval('#picture-part', (el) => {
+          const box = el.getBoundingClientRect();
+          return { x: box.right - 10, y: box.top + 10 };
+        });
+        const [r, g, b] = await pixelAt(page, x, y);
+        assert.ok(r > 150 && g < 100 && b < 100, `background picture should stay red, got rgb(${[r, g, b]})`);
       });
 
       it('still darkens the parts with a light background', async () => {
@@ -293,6 +335,31 @@ for (const browserName of browsers) {
       });
     });
 
+    describe('system theme: dark, Gmail theme: plain dark, Contacts side panel', () => {
+      let browser, page, panel;
+      before(async () => {
+        browser = await launch(browserName, extensionDir, 'dark');
+        page = await openFakeGmail(browser, 'dark', 'gmail-dark-theme-contacts.html');
+        await settle();
+        panel = await (await page.$('#contacts-panel')).contentFrame();
+      });
+      after(() => browser?.close());
+
+      it('renders the panel dark', async () => {
+        assert.equal(await rootFilter(page), 'none');
+        const frame = await page.$eval('#contacts-panel', (el) => el.getBoundingClientRect().toJSON());
+        const pixel = await pixelAt(page, frame.x + frame.width - 20, frame.y + frame.height - 20);
+        assert.ok(brightness(pixel) < 40, `Contacts panel should be dark, got rgb(${pixel})`);
+      });
+
+      it('keeps images in the panel in their original colours', async () => {
+        const frame = await page.$eval('#contacts-panel', (el) => el.getBoundingClientRect().toJSON());
+        const photo = await centreOf(panel, '#panel-photo');
+        const [r, g, b] = await pixelAt(page, frame.x + photo.x, frame.y + photo.y);
+        assert.ok(r > 150 && g < 100 && b < 100, `panel photo should stay red, got rgb(${[r, g, b]})`);
+      });
+    });
+
     for (const [theme, fixtureName] of [
       ['plain dark', 'gmail-dark-theme.html'],
       ['picture with dark panels', 'gmail-image-theme-dark.html'],
@@ -315,6 +382,87 @@ for (const browserName of browsers) {
         });
       });
     }
+
+    describe('system theme: dark, Gmail theme: plain dark, with an email open', () => {
+      let browser, page;
+      before(async () => {
+        browser = await launch(browserName, extensionDir, 'dark');
+        page = await openFakeGmail(browser, 'dark', 'gmail-dark-theme-email.html');
+        await waitForDarkStyle(page, true);
+      });
+      after(() => browser?.close());
+
+      it('leaves the sidebar and the toolbar dark', async () => {
+        assert.equal(await rootFilter(page), 'none');
+        for (const [name, x, y] of [['sidebar', 100, 300], ['toolbar', 700, 24]]) {
+          const pixel = await pixelAt(page, x, y);
+          assert.ok(brightness(pixel) < 60, `${name} should stay dark, got rgb(${pixel})`);
+        }
+      });
+
+      it('renders the light panel holding the email dark', async () => {
+        const pixel = await pixelAt(page, 700, 500);
+        assert.ok(brightness(pixel) < 40, `email panel should be dark, got rgb(${pixel})`);
+      });
+
+      it('keeps images in the email in their original colours', async () => {
+        await assertStaysRed(page, '#photo');
+      });
+
+      it('renders the light compose window dark', async () => {
+        for (const selector of ['.compose-header', '.compose-body']) {
+          const { x, y } = await page.$eval(selector, (el) => {
+            const box = el.getBoundingClientRect();
+            return { x: box.right - 20, y: box.bottom - 10 };
+          });
+          const pixel = await pixelAt(page, x, y);
+          assert.ok(brightness(pixel) < 60, `${selector} should be dark, got rgb(${pixel})`);
+        }
+      });
+
+      it('keeps images in the compose window in their original colours', async () => {
+        await assertStaysRed(page, '#signature');
+      });
+    });
+
+    describe('system theme: dark, Google Contacts opened on its own', () => {
+      let browser, page, menu;
+      before(async () => {
+        browser = await launch(browserName, extensionDir, 'dark');
+        page = await openFakeGmail(browser, 'dark', 'contacts.html', 'https://contacts.google.com/u/0/');
+        await waitForDarkStyle(page, true);
+        menu = await (await page.$('#account-menu')).contentFrame();
+        await menu.waitForFunction(() => !!document.getElementById('dark-mode-style'), {
+          timeout: 5000,
+        });
+      });
+      after(() => browser?.close());
+
+      const pixelInMenu = async (x, y) => {
+        const frame = await page.$eval('#account-menu', (el) => el.getBoundingClientRect().toJSON());
+        return pixelAt(page, frame.x + x, frame.y + y);
+      };
+
+      it('renders the page dark', async () => {
+        const pixel = await pixelAt(page, 700, 100);
+        assert.ok(brightness(pixel) < 40, `Contacts should be dark, got rgb(${pixel})`);
+      });
+
+      it('keeps images in their original colours', async () => {
+        await assertStaysRed(page, '#photo');
+      });
+
+      it('renders the account menu dark', async () => {
+        const pixel = await pixelInMenu(330, 60);
+        assert.ok(brightness(pixel) < 40, `account menu should be dark, got rgb(${pixel})`);
+      });
+
+      it('keeps the photo in the account menu in its original colours', async () => {
+        const photo = await centreOf(menu, '#menu-photo');
+        const [r, g, b] = await pixelInMenu(photo.x, photo.y);
+        assert.ok(r > 150 && g < 100 && b < 100, `menu photo should stay red, got rgb(${[r, g, b]})`);
+      });
+    });
 
     // Switching the colour scheme of a running browser is only scriptable over
     // CDP, so this one is Chrome only. The code path is the same in Firefox.

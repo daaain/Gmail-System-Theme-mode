@@ -4,8 +4,12 @@
 // - plain light themes: invert the whole page;
 // - picture themes with light panels: leave the picture (and the sidebar
 //   drawn on top of it) alone, and invert only the content panel holding the
-//   toolbar, the message list and the open email;
-// - dark themes, plain or picture: already dark, so leave them untouched.
+//   toolbar, the message list and the open email, and the compose windows
+//   floating over the picture;
+// - plain dark themes: already dark, so leave them untouched, except for
+//   the light panel an open email is shown on, light compose windows and
+//   the light side panels around iframes such as Contacts;
+// - picture themes with dark panels: already dark, so leave them untouched.
 //
 // Gmail's account and apps menus and the contact card shown when hovering
 // over a sender are iframes from other Google sites. Inverting Gmail would
@@ -18,7 +22,13 @@ const ORIGINAL_CLASS = "gmail-dark-mode-original";
 const CHECKED_ATTRIBUTE = "data-gmail-dark-mode-checked";
 // The body of each message in an open email.
 const EMAIL_BODY = ".a3s";
+// The body of each message being written, in a compose window or a reply.
+const COMPOSE_BODY = '[g_editable="true"]';
 const GMAIL_ORIGIN = "https://mail.google.com";
+// Sites darkened when opened on their own, and whose iframes from other
+// Google sites are darkened too. Google Contacts is a bonus: it has no dark
+// theme either, and the extension already runs on it for Gmail.
+const HOST_ORIGINS = [GMAIL_ORIGIN, "https://contacts.google.com"];
 const GOOGLE_FRAMES =
   'iframe:is([name="account"], [name="app"], [src*="//ogs.google.com/"], [src*="//contacts.google.com/"])';
 const MESSAGE_TYPE = "gmail-system-theme-mode";
@@ -148,29 +158,105 @@ function contentPanel(mainArea, tolerancePx = 24) {
   return panel;
 }
 
-// Returns the element to invert, or null to leave Gmail as it is.
-function elementToInvert() {
-  if (!systemIsDark) return null;
-  const mainArea = visibleMainArea();
-  if (hasLightText(mainArea ?? document.body)) return null;
-  if (!hasThemePicture()) return document.documentElement;
-  return mainArea ? contentPanel(mainArea) : null;
+// Compose windows float over the picture, outside the content panel. A
+// reply written inside the open email is already in the panel.
+function composeWindowsOutside(panel) {
+  return [...document.querySelectorAll(COMPOSE_BODY)]
+    .map((body) => body.closest('[role="dialog"]'))
+    .filter((composeWindow) => composeWindow && !panel?.contains(composeWindow));
+}
+
+// Null for translucent backgrounds, which show what is behind them.
+function backgroundLuminance(element) {
+  const colour = getComputedStyle(element).backgroundColor;
+  const alpha = Number(colour.match(/[\d.]+/g)?.[3] ?? 1);
+  return alpha > 0.5 ? luminance(colour) : null;
 }
 
 function hasDarkBackground(element) {
-  const colour = getComputedStyle(element).backgroundColor;
-  const alpha = Number(colour.match(/[\d.]+/g)?.[3] ?? 1);
-  return alpha > 0.5 && (luminance(colour) ?? 1) < 0.35;
+  return (backgroundLuminance(element) ?? 1) < 0.35;
 }
 
-// Marks the outermost dark parts of an email, e.g. a newsletter designed
-// with a dark background, so they are not inverted to light.
-function markDarkParts(element) {
-  if (hasDarkBackground(element)) {
+function hasLightBackground(element) {
+  return (backgroundLuminance(element) ?? 0) > 0.65;
+}
+
+// Without a picture, the page background tells whether the theme is dark.
+// Text would not: Gmail's Dark theme shows an open email on a light panel,
+// with dark text. The pages of the menu and card iframes are transparent,
+// so for them go by the text colour.
+function isDarkPlainTheme(mainArea) {
+  const pageLuminance = backgroundLuminance(document.body);
+  if (pageLuminance === null) return hasLightText(mainArea ?? document.body);
+  return pageLuminance < 0.35;
+}
+
+// Dark themes still show an open email, and compose windows, on a light
+// panel: the outermost element with a light background covering most of
+// the container. Hidden and wrapper elements can be 0px, so only stop at a
+// shallow depth.
+function lightPanel(container, maxDepth = 5) {
+  const { width, height } = container.getBoundingClientRect();
+  const minArea = width * height * 0.5;
+  let level = [container];
+  for (let depth = 0; depth <= maxDepth && level.length > 0; depth++) {
+    for (const element of level) {
+      const box = element.getBoundingClientRect();
+      if (box.width * box.height >= minArea && hasLightBackground(element)) return element;
+    }
+    level = level.flatMap((element) => [...element.children]);
+  }
+  return null;
+}
+
+// Side panels such as Contacts are iframes from other Google sites with a
+// transparent page, so the light background behind them is Gmail's. Inverting
+// it inverts the iframe back too (see STYLES), which then darkens itself, as
+// it does when the whole page is inverted. Never the part holding the main
+// area, though: that would invert the whole of Gmail.
+function lightFrameContainers(mainArea) {
+  return [...document.querySelectorAll(GOOGLE_FRAMES)]
+    .filter((frame) => frame.getClientRects().length > 0)
+    .map((frame) => {
+      let element = frame.parentElement;
+      while (element && element !== document.body && !hasLightBackground(element)) {
+        element = element.parentElement;
+      }
+      return element === document.body ? null : element;
+    })
+    .filter((container) => container && !(mainArea && container.contains(mainArea)));
+}
+
+// Returns the elements to invert, none to leave Gmail as it is.
+function elementsToInvert() {
+  if (!systemIsDark) return new Set();
+  const mainArea = visibleMainArea();
+  if (!hasThemePicture()) {
+    if (!isDarkPlainTheme(mainArea)) return new Set([document.documentElement]);
+    const panel = mainArea ? lightPanel(mainArea) : null;
+    // Invert the whole compose window, so its light header is darkened too.
+    const lightComposeWindows = composeWindowsOutside(panel).filter((composeWindow) => lightPanel(composeWindow));
+    return new Set([panel, ...lightComposeWindows, ...lightFrameContainers(mainArea)].filter(Boolean));
+  }
+  if (hasLightText(mainArea ?? document.body)) return new Set();
+  const panel = mainArea ? contentPanel(mainArea) : null;
+  return new Set([panel, ...composeWindowsOutside(panel)].filter(Boolean));
+}
+
+function hasBackgroundPicture(element) {
+  return getComputedStyle(element).backgroundImage.includes("url(");
+}
+
+// Marks the outermost parts of an email that keep their original colours:
+// dark parts, e.g. a newsletter designed with a dark background, so they
+// are not inverted to light, and pictures used as a background, e.g. to put
+// a heading over a photo, which would otherwise look like a negative.
+function markOriginalParts(element) {
+  if (hasDarkBackground(element) || hasBackgroundPicture(element)) {
     element.classList.add(ORIGINAL_CLASS);
     return;
   }
-  for (const child of element.children) markDarkParts(child);
+  for (const child of element.children) markOriginalParts(child);
 }
 
 // Checks each email body once, and again only if its content changes, as
@@ -180,7 +266,7 @@ function keepDarkEmailsOriginal() {
     const size = String(body.getElementsByTagName("*").length);
     if (body.getAttribute(CHECKED_ATTRIBUTE) === size) continue;
     body.setAttribute(CHECKED_ATTRIBUTE, size);
-    markDarkParts(body);
+    markOriginalParts(body);
   }
 }
 
@@ -193,17 +279,19 @@ function addStyles() {
 }
 
 function sync() {
-  const target = elementToInvert();
+  const targets = elementsToInvert();
   for (const element of document.querySelectorAll(`.${INVERTED_CLASS}`)) {
-    if (element !== target) element.classList.remove(INVERTED_CLASS);
+    if (!targets.has(element)) element.classList.remove(INVERTED_CLASS);
   }
-  if (!target) {
+  if (targets.size === 0) {
     document.getElementById(STYLE_ID)?.remove();
     return;
   }
   addStyles();
   // Only touch the class when needed: every write triggers our observer.
-  if (!target.classList.contains(INVERTED_CLASS)) target.classList.add(INVERTED_CLASS);
+  for (const target of targets) {
+    if (!target.classList.contains(INVERTED_CLASS)) target.classList.add(INVERTED_CLASS);
+  }
   keepDarkEmailsOriginal();
 }
 
@@ -219,23 +307,25 @@ function queueResync() {
   });
 }
 
-// The menus and contact card also exist outside Gmail, e.g. on other Google
-// sites or when opened on their own, so only darken them inside Gmail.
-// Firefox has no ancestorOrigins, but the frame's referrer is Gmail.
-function isGmailOrFramedByGmail() {
+// Older Firefox has no ancestorOrigins, but the frame's referrer is its
+// parent.
+const parentOrigin = isFramed
+  ? (location.ancestorOrigins?.[0] ?? (document.referrer && new URL(document.referrer).origin))
+  : null;
+
+// The menus and cards also exist on other Google sites, so only darken them
+// inside Gmail or Google Contacts.
+function isHostOrFramedByHost() {
   if (location.origin === GMAIL_ORIGIN) return true;
-  if (!isFramed) return false;
-  const parentOrigin =
-    location.ancestorOrigins?.[0] ?? (document.referrer && new URL(document.referrer).origin);
-  return parentOrigin === GMAIL_ORIGIN;
+  return HOST_ORIGINS.includes(isFramed ? parentOrigin : location.origin);
 }
 
 function themeMessage() {
   return { type: MESSAGE_TYPE, systemIsDark };
 }
 
-// In Gmail: answer iframes asking for the system theme, and tell them when
-// it changes.
+// In Gmail or Google Contacts: answer iframes asking for the system theme,
+// and tell them when it changes.
 function listenForFrames() {
   window.addEventListener("message", (event) => {
     if (event.data?.type === MESSAGE_TYPE && event.data.ask) {
@@ -249,20 +339,20 @@ function listenForFrames() {
   });
 }
 
-// In an iframe: ask Gmail for the system theme and follow what it says.
-function followGmailTheme() {
+// In an iframe: ask the page for the system theme and follow what it says.
+function followParentTheme() {
   window.addEventListener("message", (event) => {
-    if (event.origin !== GMAIL_ORIGIN || event.data?.type !== MESSAGE_TYPE) return;
+    if (event.origin !== parentOrigin || event.data?.type !== MESSAGE_TYPE) return;
     if (typeof event.data.systemIsDark !== "boolean") return;
     systemIsDark = event.data.systemIsDark;
     sync();
   });
-  window.parent.postMessage({ type: MESSAGE_TYPE, ask: true }, GMAIL_ORIGIN);
+  window.parent.postMessage({ type: MESSAGE_TYPE, ask: true }, parentOrigin);
 }
 
-if (isGmailOrFramedByGmail()) {
+if (isHostOrFramedByHost()) {
   if (isFramed) {
-    followGmailTheme();
+    followParentTheme();
   } else {
     // Before listenForFrames, so iframes are told the new theme.
     darkSchemeQuery.addEventListener("change", (event) => {
