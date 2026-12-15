@@ -38,12 +38,19 @@ To load it from source instead:
 
 Firefox removes temporary add-ons when it restarts. To keep it installed, the extension needs to be signed by Mozilla. Signing it as an unlisted (self-distributed) add-on is free and doesn't publish it on addons.mozilla.org:
 
-1 - Create API credentials at https://addons.mozilla.org/developers/addon/api/key/ and set them in your shell:
+1 - Create API credentials at https://addons.mozilla.org/developers/addon/api/key/ (if you've lost the secret, generate new credentials there, which revokes the old ones). Set the key ("JWT issuer") in your shell, for example in `~/.zshrc`:
 
 ```sh
 export WEB_EXT_API_KEY='user:12345:678'
-export WEB_EXT_API_SECRET='...'
 ```
+
+On macOS, keep the secret ("JWT secret") in the keychain rather than in a file. This asks for it twice and stores it:
+
+```sh
+security add-generic-password -a "$USER" -s addons.mozilla.org-api-secret -w
+```
+
+The signing scripts read it from there only when they run. To replace it, add `-U` to the same command. On other systems, `export WEB_EXT_API_SECRET='...'` before signing instead.
 
 2 - Run `npm install` once, then `npm run sign` (this runs `web-ext sign --channel unlisted`). After Mozilla's automated review, usually a few minutes, the signed `.xpi` is saved in `web-ext-artifacts/`
 
@@ -68,7 +75,9 @@ Releasing on addons.mozilla.org:
 
 2 - `npm run sign:listed` uploads the new version together with the listing text in `amo/metadata.json` (name, summary, description, categories, links and licence). It goes live once Mozilla has reviewed it
 
-3 - `npm run amo:listing` uploads the listing icon, which `web-ext` can't do. It also updates the listing text, so after editing only `amo/metadata.json` you can run it without releasing a new version
+3 - `npm run amo:listing` uploads the listing icon and the screenshots listed in `amo/screenshots.json`, which `web-ext` can't do. It also updates the listing text, so after editing only `amo/metadata.json` you can run it without releasing a new version
+
+Both need the API credentials described in the Firefox setup instructions above.
 
 Releasing on the Chrome Web Store:
 

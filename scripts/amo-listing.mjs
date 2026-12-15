@@ -56,7 +56,8 @@ async function request(method, url, body, retries = 0) {
 
 async function imageForm(field, file) {
   const form = new FormData();
-  form.append(field, new Blob([await readFile(path.join(root, file))], { type: 'image/png' }), path.basename(file));
+  const type = /\.jpe?g$/i.test(file) ? 'image/jpeg' : 'image/png';
+  form.append(field, new Blob([await readFile(path.join(root, file))], { type }), path.basename(file));
   return form;
 }
 
