@@ -1,0 +1,5 @@
+[
+  { "file": "../screenshots/1-light-mode.png", "caption": "Gmail as usual while your system is in light mode" },
+  { "file": "../screenshots/2-dark-mode.png", "caption": "Switch your system to dark mode and Gmail goes dark too, emails and compose windows included" },
+  { "file": "../screenshots/3-picture-theme.jpg", "caption": "Picture themes keep their picture, with the email and compose window darkened" }
+]

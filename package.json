@@ -8,9 +8,9 @@
     "start:firefox": "web-ext run --start-url https://mail.google.com",
     "build": "web-ext build --overwrite-dest",
     "build:chrome": "web-ext build --overwrite-dest --filename auto-dark-mode-for-gmail-chrome.zip",
-    "sign": "web-ext sign --channel unlisted",
-    "sign:listed": "web-ext sign --channel listed --amo-metadata amo/metadata.json",
-    "amo:listing": "node scripts/amo-listing.mjs",
+    "sign": "node scripts/with-amo-secret.mjs web-ext sign --channel unlisted",
+    "sign:listed": "node scripts/with-amo-secret.mjs web-ext sign --channel listed --amo-metadata amo/metadata.json",
+    "amo:listing": "node scripts/with-amo-secret.mjs node scripts/amo-listing.mjs",
     "publish:chrome": "npm run build:chrome && chrome-webstore-upload --source web-ext-artifacts/auto-dark-mode-for-gmail-chrome.zip",
     "icons": "node scripts/make-icons.mjs",
     "screenshots": "node scripts/store-screenshots.mjs"
