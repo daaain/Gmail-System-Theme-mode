@@ -1,44 +1,77 @@
-# Gmail-System-Theme-mode
+# Auto Dark Mode for Gmail
 
-A fork of [bernardolob/Gmail-System-Theme-mode](https://github.com/bernardolob/Gmail-System-Theme-mode) by Bernardo Lobão, published on addons.mozilla.org as "Auto Dark Mode for Gmail".
+Gmail on the web stays bright white even after the rest of your computer has switched to dark mode. This browser extension makes it follow your system theme instead:
 
-Description:
-This is a browser extension for Chrome (and other Chromium browsers) and Firefox that makes Gmail turn dark mode or light mode depending on your browser system theme.
-i.e. When your browser is on dark mode, your Gmail page turns to dark mode. Otherwise, if your browser is on light mode, the dark mode is disabled and your Gmail page returns to default theme mode. As a bonus, Google Contacts follows your theme too.
+- Dark mode on: Gmail turns dark.
+- Light mode on: Gmail goes back to its normal look.
+- It switches as soon as your system theme changes, without a reload.
+- As a bonus, Google Contacts follows your system theme too.
 
-Setup Instructions (Chrome, Edge, Brave and other Chromium browsers):
+There's nothing to set up, and it collects no data.
 
-1 - Download the extension from the GitHub page and unzip the file
+![Gmail darkened by the extension while the system is in dark mode](screenshots/2-dark-mode.png)
 
-2 - Open "Manage extensions" on your browser
+## Install
 
-3 - Turn on "Developer Mode"
+- **Firefox** (140 or newer): [Auto Dark Mode for Gmail on addons.mozilla.org](https://addons.mozilla.org/firefox/addon/auto-dark-mode-for-gmail/)
+- **Chrome, Edge, Brave and other Chromium browsers**: in review for the Chrome Web Store. Until then, you can [install it from source](#install-from-source).
 
-4 - Click on "Load Unpacked"
+## How it works
 
-5 - Select the extension folder
+The extension inverts Gmail's colours, then inverts images in emails, profile pictures and label colours back so they keep their real colours. It also:
 
-6 - Make sure the extension toggle is On
+- leaves emails designed with a dark background, and pictures that emails use as a background, in their original colours;
+- darkens Gmail's account menu, Google apps menu and contact cards to match;
+- with a picture theme, leaves the picture and the sidebar alone and darkens only the message list, the open email and compose windows;
+- leaves themes that are already dark (Gmail's own Dark theme, or a picture theme with dark panels) untouched, except for the open email, compose windows and side panels such as Contacts, which Gmail keeps white even in its Dark theme.
 
-7 - Open Gmail and see if it worked
+Known limitation: Gmail's theme picker stays light in its Dark theme.
 
-Setup Instructions (Firefox 140 or newer):
+## Privacy
 
-Install "Auto Dark Mode for Gmail" from addons.mozilla.org: https://addons.mozilla.org/firefox/addon/auto-dark-mode-for-gmail/
+The extension only runs on Gmail, Google Contacts and the menus and panels they show from other Google sites. It makes no network requests and collects no data. See [PRIVACY.md](PRIVACY.md).
 
-To load it from source instead:
+## Credits
 
-1 - Download the extension from the GitHub page and unzip the file
+Originally created by Bernardo Lobão ([bernardolob/Gmail-System-Theme-mode](https://github.com/bernardolob/Gmail-System-Theme-mode)), with Firefox support, theme detection and store releases added in this fork by Daniel Demmel. If you'd like to thank Bernardo, you can [buy him a coffee](https://buymeacoffee.com/bernardolobao).
 
-2 - Open `about:debugging#/runtime/this-firefox`
+MIT licence, see `LICENSE`. Not affiliated with Google; Gmail is a trademark of Google LLC.
 
-3 - Click on "Load Temporary Add-on…" and select the `manifest.json` file in the extension folder
+---
 
-4 - Open Gmail and see if it worked
+## For developers
 
-Firefox removes temporary add-ons when it restarts. To keep it installed, the extension needs to be signed by Mozilla. Signing it as an unlisted (self-distributed) add-on is free and doesn't publish it on addons.mozilla.org:
+### Install from source
 
-1 - Create API credentials at https://addons.mozilla.org/developers/addon/api/key/ (if you've lost the secret, generate new credentials there, which revokes the old ones). Set the key ("JWT issuer") in your shell, for example in `~/.zshrc`:
+Chrome, Edge, Brave and other Chromium browsers:
+
+1. Download or clone this repository
+2. Open "Manage extensions" in your browser and turn on "Developer mode"
+3. Click "Load unpacked" and select the repository folder
+
+Firefox:
+
+1. Download or clone this repository
+2. Open `about:debugging#/runtime/this-firefox`
+3. Click "Load Temporary Add-on…" and select `manifest.json`
+
+Firefox removes temporary add-ons when it restarts. To keep it installed, sign it with Mozilla as an unlisted (self-distributed) add-on, which is free and doesn't publish it on addons.mozilla.org: set up the [API credentials](#addonsmozillaorg-api-credentials), run `npm install` once and then `npm run sign`. After Mozilla's automated review, usually a few minutes, the signed `.xpi` is saved in `web-ext-artifacts/`. In Firefox, open `about:addons`, click the gear icon, choose "Install Add-on From File…" and select it. Mozilla signs each version only once, so increase `version` in `manifest.json` before signing an update.
+
+### Development
+
+Run `npm install` once. This also downloads a copy of Chrome and Firefox for the tests.
+
+- `npm test` loads the extension into both browsers and checks it on fake Gmail pages (`test/fixtures/`), covering plain, picture and dark themes, so no Gmail account is needed. Requests to `https://mail.google.com` are intercepted and answered with a fake page, so the content script runs exactly as it would on the real site. Use `BROWSERS=chrome npm test` or `BROWSERS=firefox npm test` to test only one browser.
+- `npm run lint` checks the extension with Mozilla's add-on linter.
+- `npm run start:firefox` opens Firefox with the extension loaded, for trying it on the real Gmail.
+- `npm run build` creates a zip in `web-ext-artifacts/` for publishing.
+- `npm run sign` gets the extension signed by Mozilla as an unlisted add-on (see [Install from source](#install-from-source)).
+- `npm run icons` renders `images/icon.svg` to the PNG icons.
+- `npm run screenshots` renders stand-in store screenshots from the test pages into `web-ext-artifacts/screenshots/`. The real ones are in `screenshots/`.
+
+### addons.mozilla.org API credentials
+
+Signing and releasing on addons.mozilla.org need API credentials from https://addons.mozilla.org/developers/addon/api/key/ (if you've lost the secret, generate new credentials there, which revokes the old ones). Set the key ("JWT issuer") in your shell, for example in `~/.zshrc`:
 
 ```sh
 export WEB_EXT_API_KEY='user:12345:678'
@@ -52,67 +85,32 @@ security add-generic-password -a "$USER" -s addons.mozilla.org-api-secret -w
 
 The signing scripts read it from there only when they run. To replace it, add `-U` to the same command. On other systems, `export WEB_EXT_API_SECRET='...'` before signing instead.
 
-2 - Run `npm install` once, then `npm run sign` (this runs `web-ext sign --channel unlisted`). After Mozilla's automated review, usually a few minutes, the signed `.xpi` is saved in `web-ext-artifacts/`
+### Releasing on addons.mozilla.org
 
-3 - In Firefox, open `about:addons`, click the gear icon, choose "Install Add-on From File…" and select the `.xpi`
+1. Increase `version` in `manifest.json` and update the release notes in `amo/metadata.json`
+2. `npm run sign:listed` uploads the new version together with the listing text in `amo/metadata.json` (name, summary, description, categories, links and licence). It goes live once Mozilla has reviewed it
+3. `npm run amo:listing` uploads the listing icon and the screenshots listed in `amo/screenshots.json`, which `web-ext` can't do. It also updates the listing text, so after editing only `amo/metadata.json` you can run it without releasing a new version
 
-To update, increase `version` in `manifest.json` (Mozilla signs each version only once), sign again and install the new `.xpi`.
-
-Development:
-
-Run `npm install` once. This also downloads a copy of Chrome and Firefox for the tests.
-
-- `npm test` loads the extension into both browsers and checks it on fake Gmail pages (`test/fixtures/`), covering plain, picture and dark themes, so no Gmail account is needed. Requests to `https://mail.google.com` are intercepted and answered with a fake page, so the content script runs exactly as it would on the real site. Use `BROWSERS=chrome npm test` or `BROWSERS=firefox npm test` to test only one browser.
-- `npm run lint` checks the extension with Mozilla's add-on linter.
-- `npm run start:firefox` opens Firefox with the extension loaded, for trying it on the real Gmail.
-- `npm run build` creates a zip in `web-ext-artifacts/` for publishing.
-- `npm run sign` gets the extension signed by Mozilla as an unlisted add-on (see the Firefox setup instructions above).
-- `npm run icons` renders `images/icon.svg` to the PNG icons.
-
-Releasing on addons.mozilla.org:
-
-1 - Increase `version` in `manifest.json` and update the release notes in `amo/metadata.json`
-
-2 - `npm run sign:listed` uploads the new version together with the listing text in `amo/metadata.json` (name, summary, description, categories, links and licence). It goes live once Mozilla has reviewed it
-
-3 - `npm run amo:listing` uploads the listing icon and the screenshots listed in `amo/screenshots.json`, which `web-ext` can't do. It also updates the listing text, so after editing only `amo/metadata.json` you can run it without releasing a new version
-
-Both need the API credentials described in the Firefox setup instructions above.
-
-Releasing on the Chrome Web Store:
+### Releasing on the Chrome Web Store
 
 The first version has to be uploaded by hand, as the Chrome Web Store API can only update existing items:
 
-1 - Register at https://chrome.google.com/webstore/devconsole (one-off fee, 2-step verification required)
-
-2 - `npm run build:chrome` creates `web-ext-artifacts/auto-dark-mode-for-gmail-chrome.zip`. Upload it in the developer dashboard
-
-3 - Fill in the Store listing tab with the text in `chrome/listing.md`, and upload the screenshots in `screenshots/`
-
-4 - Fill in the Privacy tab, also from `chrome/listing.md`
-
-5 - Submit for review
+1. Register at https://chrome.google.com/webstore/devconsole (one-off fee, 2-step verification required)
+2. `npm run build:chrome` creates `web-ext-artifacts/auto-dark-mode-for-gmail-chrome.zip`. Upload it in the developer dashboard
+3. Fill in the Store listing tab with the text in `chrome/listing.md`, and upload the screenshots in `screenshots/`
+4. Fill in the Privacy tab, also from `chrome/listing.md`
+5. Submit for review
 
 To release later versions from the command line:
 
-1 - Create OAuth credentials for the Chrome Web Store API, following https://github.com/fregante/chrome-webstore-upload-keys, and set them in your shell together with the extension's ID and your publisher ID (both shown in the developer dashboard):
+1. Create OAuth credentials for the Chrome Web Store API, following https://github.com/fregante/chrome-webstore-upload-keys, and set them in your shell together with the extension's ID and your publisher ID (both shown in the developer dashboard):
 
-```sh
-export CLIENT_ID='...'
-export CLIENT_SECRET='...'
-export REFRESH_TOKEN='...'
-export PUBLISHER_ID='...'
-export EXTENSION_ID='...'
-```
+   ```sh
+   export CLIENT_ID='...'
+   export CLIENT_SECRET='...'
+   export REFRESH_TOKEN='...'
+   export PUBLISHER_ID='...'
+   export EXTENSION_ID='...'
+   ```
 
-2 - Increase `version` in `manifest.json`, then run `npm run publish:chrome`. It builds the zip, uploads it and submits it for review
-
-
-Disclaimers:
-- This extension works by inverting colors. Images in emails, profile images and label colors are inverted back, so they keep their original colors.
-- With a picture theme, the picture and the sidebar are left alone and only the message list, the open email and compose windows are darkened.
-- Themes that are already dark (Gmail's own Dark theme, or a picture theme with dark panels) are left untouched, except that the open email, compose windows and side panels such as Contacts, which Gmail's Dark theme keeps white, are darkened.
-
-License: MIT, see `LICENSE`. Not affiliated with Google; Gmail is a trademark of Google LLC.
-
-Please buy me a coffee: https://buymeacoffee.com/bernardolobao
+2. Increase `version` in `manifest.json`, then run `npm run publish:chrome`. It builds the zip, uploads it and submits it for review
