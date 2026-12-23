@@ -22,7 +22,7 @@
   "version": {
     "license": "MIT",
     "release_notes": {
-      "en-US": "With a picture theme, compose windows are now darkened too, not only the message list and the open email.\n\nWith Gmail's Dark theme, the open email, compose windows and side panels such as Contacts are now darkened too, and opening an email no longer turns the whole page white.\n\nPictures that emails use as a background, e.g. behind a heading, now keep their original colours instead of looking like a negative.\n\nBonus: Google Contacts now follows your system theme too."
+      "en-US": "With a picture theme that has dark panels, compose windows no longer turn white over the message list. They now stay dark there too, as they already did with an email open."
     }
   }
 }

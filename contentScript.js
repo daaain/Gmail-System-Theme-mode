@@ -9,7 +9,8 @@
 // - plain dark themes: already dark, so leave them untouched, except for
 //   the light panel an open email is shown on, light compose windows and
 //   the light side panels around iframes such as Contacts;
-// - picture themes with dark panels: already dark, so leave them untouched.
+// - picture themes with dark panels: already dark, so leave them untouched,
+//   except for light compose windows.
 //
 // Gmail's account and apps menus and the contact card shown when hovering
 // over a sender are iframes from other Google sites. Inverting Gmail would
@@ -166,6 +167,12 @@ function composeWindowsOutside(panel) {
     .filter((composeWindow) => composeWindow && !panel?.contains(composeWindow));
 }
 
+// Dark themes keep compose windows light. Returns the whole windows, not only
+// their light panels, so their light headers are darkened too.
+function lightComposeWindowsOutside(panel) {
+  return composeWindowsOutside(panel).filter((composeWindow) => lightPanel(composeWindow));
+}
+
 // Null for translucent backgrounds, which show what is behind them.
 function backgroundLuminance(element) {
   const colour = getComputedStyle(element).backgroundColor;
@@ -234,11 +241,9 @@ function elementsToInvert() {
   if (!hasThemePicture()) {
     if (!isDarkPlainTheme(mainArea)) return new Set([document.documentElement]);
     const panel = mainArea ? lightPanel(mainArea) : null;
-    // Invert the whole compose window, so its light header is darkened too.
-    const lightComposeWindows = composeWindowsOutside(panel).filter((composeWindow) => lightPanel(composeWindow));
-    return new Set([panel, ...lightComposeWindows, ...lightFrameContainers(mainArea)].filter(Boolean));
+    return new Set([panel, ...lightComposeWindowsOutside(panel), ...lightFrameContainers(mainArea)].filter(Boolean));
   }
-  if (hasLightText(mainArea ?? document.body)) return new Set();
+  if (hasLightText(mainArea ?? document.body)) return new Set(lightComposeWindowsOutside(null));
   const panel = mainArea ? contentPanel(mainArea) : null;
   return new Set([panel, ...composeWindowsOutside(panel)].filter(Boolean));
 }
