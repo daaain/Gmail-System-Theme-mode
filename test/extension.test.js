@@ -383,6 +383,39 @@ for (const browserName of browsers) {
       });
     }
 
+    describe('system theme: dark, Gmail theme: picture with dark panels, with a compose window open', () => {
+      let browser, page;
+      before(async () => {
+        browser = await launch(browserName, extensionDir, 'dark');
+        page = await openFakeGmail(browser, 'dark', 'gmail-image-theme-dark-compose.html');
+        await settle();
+      });
+      after(() => browser?.close());
+
+      it('renders the light compose window dark', async () => {
+        for (const selector of ['.compose-header', '.compose-body']) {
+          const { x, y } = await page.$eval(selector, (el) => {
+            const box = el.getBoundingClientRect();
+            return { x: box.right - 20, y: box.bottom - 10 };
+          });
+          const pixel = await pixelAt(page, x, y);
+          assert.ok(brightness(pixel) < 60, `${selector} should be dark, got rgb(${pixel})`);
+        }
+      });
+
+      it('keeps images in the compose window in their original colours', async () => {
+        await assertStaysRed(page, '#signature');
+      });
+
+      it('leaves the picture and the message list, which is already dark, alone', async () => {
+        assert.equal(await rootFilter(page), 'none');
+        await assertStaysRed(page, '#avatar');
+        const { y } = await centreOf(page, '.row');
+        const pixel = await pixelAt(page, 700, y);
+        assert.ok(brightness(pixel) < 60, `message list should stay dark, got rgb(${pixel})`);
+      });
+    });
+
     describe('system theme: dark, Gmail theme: plain dark, with an email open', () => {
       let browser, page;
       before(async () => {

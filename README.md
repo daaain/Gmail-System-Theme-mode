@@ -14,7 +14,7 @@ There's nothing to set up, and it collects no data.
 ## Install
 
 - **Firefox** (140 or newer): [Auto Dark Mode for Gmail on addons.mozilla.org](https://addons.mozilla.org/firefox/addon/auto-dark-mode-for-gmail/)
-- **Chrome, Edge, Brave and other Chromium browsers**: in review for the Chrome Web Store. Until then, you can [install it from source](#install-from-source).
+- **Chrome, Edge, Brave and other Chromium browsers**: [Auto Dark Mode for Gmail on the Chrome Web Store](https://chromewebstore.google.com/detail/auto-dark-mode-for-gmail/bkfekejodgpdmiknhoegpdfkjcpicipd)
 
 ## How it works
 
